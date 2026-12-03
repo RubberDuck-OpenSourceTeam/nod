@@ -2830,6 +2830,15 @@ test('browser_run executes multi-step scripts with isolation, Trust checks, diff
         }),
         /Synthetic browser failure/,
       );
+      await assert.rejects(
+        call(tools, 'browser_run', {
+          code: `
+            page.fill('#unserializable', 1n);
+            return 'script finished';
+          `,
+        }),
+        /serialize a BigInt/,
+      );
       const actedBeforeThrow = acted.length;
       await assert.rejects(
         call(tools, 'browser_run', {

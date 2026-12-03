@@ -293,6 +293,7 @@ async function runScript(code) {
       filename: 'browser_run.js',
     });
     const value = await script.runInContext(context);
+    await new Promise((resolve) => setImmediate(resolve));
     await settleCalls();
     if (rejected) throw firstRejection;
     const hasResult = value !== undefined;

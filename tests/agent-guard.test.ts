@@ -2839,6 +2839,19 @@ test('browser_run executes multi-step scripts with isolation, Trust checks, diff
         }),
         /serialize a BigInt/,
       );
+      const lateHandled = text(
+        await call(tools, 'browser_run', {
+          code: `
+            const failing = page.fill('#unserializable', 1n);
+            await page.scroll('down');
+            try {
+              await failing;
+            } catch {}
+            return 'handled later';
+          `,
+        }),
+      );
+      assert.match(lateHandled, /handled later/);
       const actedBeforeThrow = acted.length;
       await assert.rejects(
         call(tools, 'browser_run', {

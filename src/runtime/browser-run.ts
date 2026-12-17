@@ -143,12 +143,12 @@ async function settleCalls() {
   }
 }
 
-let rejected = false;
-let firstRejection;
-process.on('unhandledRejection', (reason) => {
-  if (rejected) return;
-  rejected = true;
-  firstRejection = reason;
+const unhandledRejections = new Map();
+process.on('unhandledRejection', (reason, promise) => {
+  unhandledRejections.set(promise, reason);
+});
+process.on('rejectionHandled', (promise) => {
+  unhandledRejections.delete(promise);
 });
 
 function safeSerialize(value) {
@@ -295,7 +295,9 @@ async function runScript(code) {
     const value = await script.runInContext(context);
     await new Promise((resolve) => setImmediate(resolve));
     await settleCalls();
-    if (rejected) throw firstRejection;
+    if (unhandledRejections.size > 0) {
+      throw unhandledRejections.values().next().value;
+    }
     const hasResult = value !== undefined;
     const result = hasResult ? safeSerialize(value) : '';
     payload = { type: 'done', result, hasResult, logs };
